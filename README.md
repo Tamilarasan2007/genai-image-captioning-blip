@@ -15,90 +15,44 @@ To design and deploy a prototype application for image captioning by utilizing t
 
 ### PROGRAM:
 ```python
+# Name: Tamilarasan R
+# Register No: 212225040459
 
-# Name : Tamilarasan R
-# Register No : 212225040459
-
-import os
-import io
-import base64
 import gradio as gr
-
-from PIL import Image
 from groq import Groq
-from dotenv import load_dotenv
+import base64
 
-load_dotenv()
-
-client = Groq(
-    api_key=os.getenv("GROQ_API_KEY")
-)
-
-
-def image_to_base64(image):
-    byte_arr = io.BytesIO()
-    image.save(byte_arr, format="PNG")
-
-    return base64.b64encode(
-        byte_arr.getvalue()
-    ).decode("utf-8")
-
+client = Groq(api_key="**********")
 
 def captioner(image):
 
     if image is None:
-        raise gr.Error("Please upload an image.")
+        return "Please upload an image."
 
-    try:
-        base64_image = image_to_base64(image)
+    image_data = base64.b64encode(open(image, "rb").read()).decode("utf-8")
 
-        response = client.chat.completions.create(
-            model="qwen/qwen3.8-27b",
-            messages=[
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "text",
-                            "text": "Generate a clear and descriptive caption for this image in one or two sentences."
-                        },
-                        {
-                            "type": "image_url",
-                            "image_url": {
-                                "url": f"data:image/png;base64,{base64_image}"
-                            }
-                        }
-                    ]
-                }
-            ],
-            max_completion_tokens=300
-        )
+    response = client.chat.completions.create(
+        model="qwen/qwen3.8-27b",
+        messages=[{
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "Describe this image."},
+                {"type": "image_url", "image_url": {
+                    "url": f"data:image/jpeg;base64,{image_data}"
+                }}
+            ]
+        }]
+    )
 
-        return response.choices[0].message.content
-
-    except Exception as e:
-        raise gr.Error(f"Groq API Error: {str(e)}")
+    return response.choices[0].message.content
 
 
-demo = gr.Interface(
+gr.Interface(
     fn=captioner,
-    inputs=gr.Image(
-        label="Upload Image",
-        type="pil"
-    ),
-    outputs=gr.Textbox(
-        label="Generated Caption"
-    ),
-    title="Image Captioning Application",
-    description="Generate descriptive captions for images using Groq AI.",
-    examples=[
-        "christmas_dog.jpeg",
-        "bird_flight.jpeg",
-        "cow.jpeg"
-    ]
-)
-
-demo.launch()
+    inputs=gr.Image(type="filepath"),
+    outputs=gr.Textbox(label="Image Caption"),
+    title="AI Image Captioning"
+).launch()
 ```
 
 ### OUTPUT: <img width="1021" height="541" alt="exp6-gen" src="https://github.com/user-attachments/assets/1eefde5f-142c-4e7c-b101-29c303eda8e3" />
